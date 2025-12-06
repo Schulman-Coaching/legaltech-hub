@@ -958,6 +958,213 @@ async def get_platform_stats():
 
 
 # ----------------------------------------------------------------------------
+# Product Detail & Demo Pages (HTML)
+# ----------------------------------------------------------------------------
+
+@app.get("/demo/{product_id}", response_class=HTMLResponse)
+async def demo_page(product_id: str):
+    """Product demo/trial signup page"""
+    if product_id not in PRODUCTS:
+        raise HTTPException(status_code=404, detail="Product not found")
+
+    p = PRODUCTS[product_id]
+    features_html = ''.join(f'<li>✓ {f}</li>' for f in p['features'])
+    pain_points_html = ''.join(f'<li>😩 {pp}</li>' for pp in p['pain_points'])
+
+    # Pricing table
+    pricing_html = ""
+    for plan, details in p['pricing'].items():
+        price = details.get('price', 0)
+        price_str = f"${price}" if isinstance(price, (int, float)) else price
+        discounted = round(price * 0.6) if isinstance(price, (int, float)) else price
+        pricing_html += f"""
+        <div class="plan">
+            <h4>{plan.title()}</h4>
+            <div class="plan-price"><span class="original">{price_str}</span> ${discounted}/mo</div>
+            <p>with FRUMLAWYERS code</p>
+        </div>
+        """
+
+    html = f"""
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{p['name']} - Free Trial | LegalTech Hub</title>
+    <style>
+        * {{ margin: 0; padding: 0; box-sizing: border-box; }}
+        body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #333; }}
+        .promo-banner {{ background: #f6e05e; color: #744210; padding: 15px; text-align: center; font-weight: bold; }}
+        .promo-banner code {{ background: #744210; color: #f6e05e; padding: 3px 10px; border-radius: 4px; }}
+        .hero {{ background: linear-gradient(135deg, #1a365d 0%, #2c5282 100%); color: white; padding: 60px 20px; text-align: center; }}
+        .hero .icon {{ font-size: 4rem; margin-bottom: 20px; }}
+        .hero h1 {{ font-size: 2.5rem; margin-bottom: 10px; }}
+        .hero .tagline {{ font-size: 1.25rem; opacity: 0.9; }}
+        .container {{ max-width: 900px; margin: 0 auto; padding: 40px 20px; }}
+        .section {{ margin-bottom: 40px; }}
+        .section h2 {{ color: #1a365d; margin-bottom: 20px; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; }}
+        ul {{ list-style: none; }}
+        ul li {{ padding: 10px 0; font-size: 1.1rem; }}
+        .trial-box {{ background: #f7fafc; border: 2px solid #2c5282; border-radius: 12px; padding: 40px; text-align: center; margin: 40px 0; }}
+        .trial-box h2 {{ color: #2c5282; margin-bottom: 10px; }}
+        .trial-box .days {{ font-size: 3rem; color: #2c5282; font-weight: bold; }}
+        .trial-form {{ max-width: 400px; margin: 30px auto 0; }}
+        .trial-form input {{ width: 100%; padding: 15px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 6px; font-size: 1rem; }}
+        .trial-form button {{ width: 100%; padding: 15px; background: #2c5282; color: white; border: none; border-radius: 6px; font-size: 1.1rem; font-weight: bold; cursor: pointer; }}
+        .trial-form button:hover {{ background: #1a365d; }}
+        .pricing-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-top: 20px; }}
+        .plan {{ background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; text-align: center; }}
+        .plan h4 {{ color: #1a365d; margin-bottom: 10px; }}
+        .plan-price {{ font-size: 1.5rem; font-weight: bold; color: #2c5282; }}
+        .plan-price .original {{ text-decoration: line-through; color: #999; font-size: 1rem; }}
+        .back-link {{ display: inline-block; margin: 20px 0; color: #2c5282; text-decoration: none; }}
+        .roi {{ background: #c6f6d5; color: #22543d; padding: 15px 25px; border-radius: 8px; font-size: 1.2rem; display: inline-block; margin: 20px 0; }}
+    </style>
+</head>
+<body>
+    <div class="promo-banner">
+        🎉 Frum Lawyers Exclusive: <code>FRUMLAWYERS</code> for 40% OFF!
+    </div>
+
+    <div class="hero">
+        <div class="icon">{p['icon']}</div>
+        <h1>{p['name']}</h1>
+        <p class="tagline">{p['tagline']}</p>
+    </div>
+
+    <div class="container">
+        <a href="/" class="back-link">← Back to all products</a>
+
+        <div class="trial-box">
+            <h2>Start Your Free Trial</h2>
+            <div class="days">{p['trial_days']} Days Free</div>
+            <p>No credit card required</p>
+
+            <form class="trial-form" onsubmit="startTrial(event)">
+                <input type="text" id="name" placeholder="Your Name" required>
+                <input type="email" id="email" placeholder="Email Address" required>
+                <input type="tel" id="phone" placeholder="Phone (optional)">
+                <input type="hidden" id="product" value="{product_id}">
+                <button type="submit">Start Free {p['trial_days']}-Day Trial →</button>
+            </form>
+            <p style="margin-top: 15px; color: #666;">Then just ${round(list(p['pricing'].values())[0]['price'] * 0.6)}/mo with code FRUMLAWYERS</p>
+        </div>
+
+        <div class="roi">{p['roi']}</div>
+
+        <div class="section">
+            <h2>Features</h2>
+            <ul>{features_html}</ul>
+        </div>
+
+        <div class="section">
+            <h2>Problems We Solve</h2>
+            <ul>{pain_points_html}</ul>
+        </div>
+
+        <div class="section">
+            <h2>Pricing (40% off with FRUMLAWYERS)</h2>
+            <div class="pricing-grid">{pricing_html}</div>
+        </div>
+    </div>
+
+    <script>
+    async function startTrial(e) {{
+        e.preventDefault();
+        const name = document.getElementById('name').value;
+        const email = document.getElementById('email').value;
+        const phone = document.getElementById('phone').value;
+        const product = document.getElementById('product').value;
+
+        // First signup user
+        const signupRes = await fetch('/users/signup', {{
+            method: 'POST',
+            headers: {{'Content-Type': 'application/json'}},
+            body: JSON.stringify({{name, email, phone, source: 'demo_page'}})
+        }});
+        const user = await signupRes.json();
+
+        // Then start trial
+        const trialRes = await fetch('/trials/start', {{
+            method: 'POST',
+            headers: {{'Content-Type': 'application/json'}},
+            body: JSON.stringify({{user_id: user.user_id, product_id: product}})
+        }});
+        const trial = await trialRes.json();
+
+        alert(`🎉 Welcome ${{name}}!\\n\\nYour ${{trial.trial_days}}-day trial of ${{trial.product}} has started!\\n\\nExpires: ${{trial.expires}}\\n\\nYour referral code: ${{user.referral_code}}\\nShare it to earn $50 per signup!`);
+
+        window.location.href = '/thanks?product=' + product;
+    }}
+    </script>
+</body>
+</html>
+    """
+    return HTMLResponse(content=html)
+
+
+@app.get("/thanks", response_class=HTMLResponse)
+async def thanks_page(product: str = ""):
+    """Thank you page after trial signup"""
+    product_name = PRODUCTS.get(product, {}).get('name', 'our product')
+
+    html = f"""
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome! | LegalTech Hub</title>
+    <style>
+        body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; text-align: center; padding: 60px 20px; background: #f7fafc; }}
+        .card {{ max-width: 500px; margin: 0 auto; background: white; padding: 40px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }}
+        h1 {{ color: #22543d; margin-bottom: 20px; }}
+        .icon {{ font-size: 4rem; margin-bottom: 20px; }}
+        p {{ color: #666; margin-bottom: 15px; }}
+        .next-steps {{ background: #f7fafc; padding: 20px; border-radius: 8px; margin: 20px 0; text-align: left; }}
+        .next-steps h3 {{ margin-bottom: 10px; color: #1a365d; }}
+        .next-steps li {{ padding: 5px 0; }}
+        a {{ color: #2c5282; }}
+        .btn {{ display: inline-block; background: #2c5282; color: white; padding: 12px 30px; border-radius: 6px; text-decoration: none; margin-top: 20px; }}
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="icon">🎉</div>
+        <h1>You're all set!</h1>
+        <p>Your free trial of <strong>{product_name}</strong> is now active.</p>
+        <p>Check your email for login instructions.</p>
+
+        <div class="next-steps">
+            <h3>Next Steps:</h3>
+            <ul>
+                <li>📧 Check your email for access link</li>
+                <li>📱 Add our number for WhatsApp support</li>
+                <li>💰 Share your referral code to earn $50</li>
+                <li>🎁 Use FRUMLAWYERS for 40% off when you subscribe</li>
+            </ul>
+        </div>
+
+        <a href="/" class="btn">Explore More Products</a>
+    </div>
+</body>
+</html>
+    """
+    return HTMLResponse(content=html)
+
+
+@app.get("/product/{product_id}", response_class=HTMLResponse)
+async def product_detail_page(product_id: str):
+    """Redirect to demo page for product details"""
+    if product_id not in PRODUCTS:
+        raise HTTPException(status_code=404, detail="Product not found")
+    # Redirect to demo page which has all details
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse(url=f"/demo/{product_id}")
+
+
+# ----------------------------------------------------------------------------
 # Landing Page HTML
 # ----------------------------------------------------------------------------
 
